@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Планета Мебели — Нижнеудинск</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Montserrat', sans-serif; }
+    .accent-bg { background-color: #8C6D53; }
+    .accent-text { color: #8C6D53; }
+    .accent-bg:hover { background-color: #755943; }
+  </style>
+</head>
+<body class="bg-stone-50 text-slate-800 antialiased flex flex-col min-h-screen">
+
+  <!-- ========================================== -->
+  <!-- БЛОК ДАННЫХ ДЛЯ РЕДАКТИРОВАНИЯ С ТЕЛЕФОНА -->
+  <!-- ========================================== -->
+  <script>
+    // ВЫ МОЖЕТЕ МЕНЯТЬ ТЕКСТ В КАВЫЧКАХ ПРЯМО ЗДЕСЬ:
+    const SHOP_DATA = {
+      name: "Планета Мебели",
+      city: "г. Нижнеудинск",
+      address: "ул. Некрасова, д. 44г",
+      phoneDisplay: "8 (914) 914-91-96",
+      phoneRaw: "+79149149196",        // номер для звонков и WhatsApp без пробелов
+      workingHours: "Пн-Вс: 10:00 — 19:00",
+      customOrderText: "Изготавливаем корпусную и мягкую мебель по вашим индивидуальным размерам и пожеланиям за 14 дней!"
+    };
+
+    // СПИСОК ТОВАРОВ В КАТАЛОГЕ (добавляйте, удаляйте или меняйте цены):
+    const PRODUCTS = [
+      {
+        id: 1,
+        title: "Кухонный гарнитур «Модерн»",
+        category: "kitchen",
+        price: "от 35 000 ₽",
+        desc: "Под заказ по вашим размерам. Доводчики, влагостойкая столешница.",
+        image: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 2,
+        title: "Диван угловой «Комфорт»",
+        category: "soft",
+        price: "от 28 500 ₽",
+        desc: "Механизм еврокнижка, большой бельевой ящик, антивандальная ткань.",
+        image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 3,
+        title: "Кровать двуспальная «Сканди»",
+        category: "bedroom",
+        price: "от 18 000 ₽",
+        desc: "Размер 160x200 см, прочный каркас, ортопедическое основание.",
+        image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 4,
+        title: "Шкаф-купе 3-х дверный",
+        category: "case",
+        price: "от 22 000 ₽",
+        desc: "Зеркальные вставки, продуманное наполнение для гардероба.",
+        image: "https://images.unsplash.com/photo-1595428774223-ef52624120d2?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 5,
+        title: "Обеденный стол и стулья",
+        category: "tables",
+        price: "от 12 500 ₽",
+        desc: "Раздвижной стол, массив дерева, прочные мягкие стулья.",
+        image: "https://images.unsplash.com/photo-1617806118233-18e1de247200?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 6,
+        title: "Табуреты классические (комплект)",
+        category: "tables",
+        price: "от 1 200 ₽",
+        desc: "Прочные, устойчивые табуреты из массива сосны.",
+        image: "https://images.unsplash.com/photo-1503602642458-232111445657?w=600&auto=format&fit=crop&q=80"
+      }
+    ];
+  </script>
+
+  <!-- ШАПКА САЙТА -->
+  <header class="bg-white/95 backdrop-blur-md sticky top-0 z-50 border-b border-stone-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-couch text-2xl accent-text"></i>
+          <span class="text-xl font-bold tracking-tight text-stone-800" id="headerName">Планета Мебели</span>
+        </div>
+        <p class="text-xs text-stone-500 hidden sm:block" id="headerAddress">г. Нижнеудинск, ул. Некрасова, 44г</p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a id="callBtnHeader" href="tel:+79149149196" class="flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-300 text-stone-700 text-sm font-semibold hover:bg-stone-100 transition">
+          <i class="fa-solid fa-phone text-emerald-600"></i>
+          <span class="hidden md:inline" id="headerPhone">8 (914) 914-91-96</span>
+          <span class="md:hidden">Позвонить</span>
+        </a>
+        <a id="whatsappBtnHeader" href="https://wa.me/79149149196" target="_blank" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition shadow-sm">
+          <i class="fa-brands fa-whatsapp text-lg"></i>
+          <span class="hidden sm:inline">WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ГЛАВНЫЙ БАННЕР -->
+  <section class="relative bg-stone-900 text-white py-16 md:py-24 px-4 overflow-hidden">
+    <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1600&auto=format&fit=crop&q=80" 
+         alt="Интерьер" 
+         class="absolute inset-0 w-full h-full object-cover opacity-25">
+    
+    <div class="relative max-w-4xl mx-auto text-center">
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-stone-800/80 text-amber-200 border border-stone-700 mb-4">
+        📍 Мебельный магазин в Нижнеудинске
+      </span>
+      <h1 class="text-3xl md:text-5xl font-extrabold mb-4 leading-tight">
+        Уют и комфорт для вашего дома
+      </h1>
+      <p class="text-base md:text-xl text-stone-200 mb-8 max-w-2xl mx-auto">
+        От простых табуреток до роскошных кухонь и спален. Готовая мебель в наличии и быстрое изготовление любых моделей на заказ.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="#catalog" class="px-6 py-3.5 rounded-xl font-bold accent-bg text-white shadow-lg transition">
+          Смотреть каталог
+        </a>
+        <a href="#custom-order" class="px-6 py-3.5 rounded-xl font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition">
+          Заказать по своим размерам
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПРЕИМУЩЕСТВА -->
+  <section class="py-10 bg-stone-100 border-b border-stone-200">
+    <div class="max-w-6xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+      <div class="p-4 bg-white rounded-xl shadow-sm border border-stone-200">
+        <i class="fa-solid fa-ruler-combined text-2xl accent-text mb-2"></i>
+        <h4 class="font-bold text-sm">Любые размеры</h4>
+        <p class="text-xs text-stone-500 mt-1">Мебель на заказ под ваш дом</p>
+      </div>
+      <div class="p-4 bg-white rounded-xl shadow-sm border border-stone-200">
+        <i class="fa-solid fa-tag text-2xl accent-text mb-2"></i>
+        <h4 class="font-bold text-sm">Честные цены</h4>
+        <p class="text-xs text-stone-500 mt-1">Варианты под любой бюджет</p>
+      </div>
+      <div class="p-4 bg-white rounded-xl shadow-sm border border-stone-200">
+        <i class="fa-solid fa-truck-ramp-box text-2xl accent-text mb-2"></i>
+        <h4 class="font-bold text-sm">Доставка по городу</h4>
+        <p class="text-xs text-stone-500 mt-1">Бережно привезём и занесём</p>
+      </div>
+      <div class="p-4 bg-white rounded-xl shadow-sm border border-stone-200">
+        <i class="fa-solid fa-shield-halved text-2xl accent-text mb-2"></i>
+        <h4 class="font-bold text-sm">Гарантия качества</h4>
+        <p class="text-xs text-stone-500 mt-1">Надежные материалы и сборка</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- КАТАЛОГ -->
+  <section id="catalog" class="py-12 px-4 max-w-6xl mx-auto flex-grow">
+    <div class="text-center mb-8">
+      <h2 class="text-2xl md:text-3xl font-bold text-stone-800">Каталог мебели</h2>
+      <p class="text-stone-500 text-sm mt-1">Популярные модели и образцы работ</p>
+      
+      <!-- Фильтры -->
+      <div class="flex flex-wrap gap-2 justify-center mt-6" id="filterContainer">
+        <button onclick="filterProducts('all')" class="filter-btn active px-4 py-2 rounded-full text-xs font-semibold bg-stone-800 text-white transition">Все</button>
+        <button onclick="filterProducts('kitchen')" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Кухни</button>
+        <button onclick="filterProducts('soft')" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Мягкая мебель</button>
+        <button onclick="filterProducts('bedroom')" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Спальни</button>
+        <button onclick="filterProducts('case')" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Шкафы</button>
+        <button onclick="filterProducts('tables')" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Столы и стулья</button>
+      </div>
+    </div>
+
+    <!-- Сетка карточек -->
+    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Товары подгружаются автоматически из массива PRODUCTS -->
+    </div>
+  </section>
+
+  <!-- БЛОК: МЕБЕЛЬ НА ЗАКАЗ -->
+  <section id="custom-order" class="py-12 bg-amber-50/60 border-y border-amber-200/60 px-4">
+    <div class="max-w-4xl mx-auto text-center">
+      <div class="w-12 h-12 accent-bg text-white rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
+        <i class="fa-solid fa-pen-ruler"></i>
+      </div>
+      <h3 class="text-2xl font-bold text-stone-800 mb-3">Нужна мебель по индивидуальным размерам?</h3>
+      <p class="text-stone-600 max-w-xl mx-auto mb-6 text-sm md:text-base" id="customOrderDesc">
+        Изготовим кухню, шкаф-купе, гардеробную или спальню по вашим точным размерам, цвету и пожеланиям.
+      </p>
+      <a id="customWaBtn" href="#" target="_blank" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition shadow-md">
+        <i class="fa-brands fa-whatsapp text-lg"></i>
+        Рассчитать стоимость в WhatsApp
+      </a>
+    </div>
+  </section>
+
+  <!-- КОНТАКТЫ И КАРТА -->
+  <section id="contacts" class="py-12 px-4 max-w-6xl mx-auto">
+    <div class="bg-white rounded-2xl border border-stone-200 p-6 md:p-8 shadow-sm grid md:grid-cols-2 gap-8 items-center">
+      <div>
+        <h3 class="text-2xl font-bold text-stone-800 mb-4">Ждем вас в гости!</h3>
+        <p class="text-stone-600 text-sm mb-6">Приходите лично, чтобы посмотреть образцы материалов, фурнитуры и получить бесплатную консультацию.</p>
+        
+        <div class="space-y-4 text-sm">
+          <div class="flex items-start gap-3">
+            <i class="fa-solid fa-location-dot accent-text mt-1 text-base"></i>
+            <div>
+              <strong class="block text-stone-800">Адрес магазина:</strong>
+              <span id="contactAddress">г. Нижнеудинск, ул. Некрасова, 44г</span>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <i class="fa-solid fa-clock accent-text mt-1 text-base"></i>
+            <div>
+              <strong class="block text-stone-800">Режим работы:</strong>
+              <span id="contactHours">Пн-Вс: 10:00 — 19:00</span>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <i class="fa-solid fa-phone accent-text mt-1 text-base"></i>
+            <div>
+              <strong class="block text-stone-800">Телефон:</strong>
+              <a id="contactPhone" href="tel:+79149149196" class="text-stone-800 font-semibold underline">8 (914) 914-91-96</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a id="route2gis" href="https://2gis.ru/search/Нижнеудинск%20Некрасова%2044г" target="_blank" class="px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-50 transition">
+            Открыть в 2ГИС
+          </a>
+          <a id="routeYandex" href="https://yandex.ru/maps/?text=Нижнеудинск%20Некрасова%2044г" target="_blank" class="px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-50 transition">
+            Открыть в Яндекс.Картах
+          </a>
+        </div>
+      </div>
+
+      <div class="bg-stone-100 rounded-xl overflow-hidden h-64 md:h-80 relative flex items-center justify-center border border-stone-200">
+        <!-- Интерактивная рамка Яндекс Карт -->
+        <iframe 
+          title="Карта"
+          src="https://yandex.ru/map-widget/v1/?text=Нижнеудинск%20Некрасова%2044г&z=16" 
+          width="100%" 
+          height="100%" 
+          frameborder="0" 
+          allowfullscreen="true">
+        </iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПОДВАЛ -->
+  <footer class="bg-stone-900 text-stone-400 py-8 px-4 text-center text-xs mt-auto">
+    <p class="font-bold text-stone-200 text-sm mb-1" id="footerName">Планета Мебели</p>
+    <p>© <span id="currentYear"></span> Все права защищены. Нижнеудинск.</p>
+  </footer>
+
+  <!-- Скрипт рендера -->
+  <script>
+    // Заполнение контактов из объекта настроек
+    document.getElementById('headerName').innerText = SHOP_DATA.name;
+    document.getElementById('footerName').innerText = SHOP_DATA.name;
+    document.getElementById('headerAddress').innerText = `${SHOP_DATA.city}, ${SHOP_DATA.address}`;
+    document.getElementById('contactAddress').innerText = `${SHOP_DATA.city}, ${SHOP_DATA.address}`;
+    document.getElementById('headerPhone').innerText = SHOP_DATA.phoneDisplay;
+    document.getElementById('contactPhone').innerText = SHOP_DATA.phoneDisplay;
+    document.getElementById('contactPhone').href = `tel:${SHOP_DATA.phoneRaw}`;
+    document.getElementById('callBtnHeader').href = `tel:${SHOP_DATA.phoneRaw}`;
+    document.getElementById('contactHours').innerText = SHOP_DATA.workingHours;
+    document.getElementById('customOrderDesc').innerText = SHOP_DATA.customOrderText;
+    document.getElementById('currentYear').innerText = new Date().getFullYear();
+
+    const waCustomMsg = encodeURIComponent("Здравствуйте! Хочу проконсультироваться по поводу мебели на заказ.");
+    document.getElementById('customWaBtn').href = `https://wa.me/${SHOP_DATA.phoneRaw.replace('+','')}?text=${waCustomMsg}`;
+    document.getElementById('whatsappBtnHeader').href = `https://wa.me/${SHOP_DATA.phoneRaw.replace('+','')}`;
+
+    // Функция рендера карточек
+    function renderCards(items) {
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = '';
+
+      items.forEach(item => {
+        const waMsg = encodeURIComponent(`Здравствуйте! Интересует товар: "${item.title}" (${item.price}). Подскажите наличие и детали.`);
+        const waLink = `https://wa.me/${SHOP_DATA.phoneRaw.replace('+','')}?text=${waMsg}`;
+
+        const card = document.createElement('div');
+        card.className = "bg-white rounded-2xl overflow-hidden border border-stone-200 shadow-sm flex flex-col hover:shadow-md transition";
+        card.innerHTML = `
+          <div class="h-48 overflow-hidden bg-stone-100">
+            <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover transition duration-300 hover:scale-105" loading="lazy">
+          </div>
+          <div class="p-5 flex flex-col flex-grow">
+            <div class="flex justify-between items-baseline mb-2">
+              <h3 class="font-bold text-base text-stone-800 leading-snug">${item.title}</h3>
+            </div>
+            <p class="text-xs text-stone-500 mb-4 flex-grow">${item.desc}</p>
+            <div class="pt-3 border-t border-stone-100 flex items-center justify-between mt-auto">
+              <div>
+                <span class="text-xs text-stone-400 block">Стоимость:</span>
+                <span class="text-base font-bold accent-text">${item.price}</span>
+              </div>
+              <a href="${waLink}" target="_blank" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-brands fa-whatsapp text-emerald-400"></i> Спросить
+              </a>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Фильтрация
+    function filterProducts(category) {
+      const buttons = document.querySelectorAll('.filter-btn');
+      buttons.forEach(btn => {
+        btn.classList.remove('bg-stone-800', 'text-white');
+        btn.classList.add('bg-white', 'text-stone-700');
+      });
+      event.target.classList.remove('bg-white', 'text-stone-700');
+      event.target.classList.add('bg-stone-800', 'text-white');
+
+      if (category === 'all') {
+        renderCards(PRODUCTS);
+      } else {
+        const filtered = PRODUCTS.filter(p => p.category === category);
+        renderCards(filtered);
+      }
+    }
+
+    // Инициализация при старте
+    renderCards(PRODUCTS);
+  </script>
+</body>
+</html>
