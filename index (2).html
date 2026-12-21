@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Планета Мебели — Нижнеудинск</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Montserrat', sans-serif; }
+    .accent-bg { background-color: #8C6D53; }
+    .accent-bg:hover { background-color: #755943; }
+    .accent-text { color: #8C6D53; }
+    @keyframes cartBump { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+    .cart-bump { animation: cartBump .35s ease; }
+  </style>
+</head>
+<body class="bg-stone-50 text-slate-800 antialiased flex flex-col min-h-screen pb-16 md:pb-0">
+
+  <!-- ========================================== -->
+  <!-- БЛОК ДАННЫХ ДЛЯ РЕДАКТИРОВАНИЯ С ТЕЛЕФОНА -->
+  <!-- ========================================== -->
+  <script>
+    // ВЫ МОЖЕТЕ МЕНЯТЬ ТЕКСТ В КАВЫЧКАХ ПРЯМО ЗДЕСЬ:
+    const SHOP_DATA = {
+      name: "Планета Мебели",
+      city: "г. Нижнеудинск",
+      address: "ул. Некрасова, д. 44г",
+      phoneDisplay: "8 (914) 914-91-96",
+      phoneRaw: "+79149149196",        // номер для звонков без пробелов
+      workingHours: "Пн-Вс: 10:00 — 19:00",
+      openHour: 10,    // время открытия (для плашки "Сейчас открыто")
+      closeHour: 19,   // время закрытия
+      customOrderText: "Изготавливаем корпусную и мягкую мебель по вашим индивидуальным размерам и пожеланиям за 14 дней!"
+    };
+
+    // ============================================
+    // УВЕДОМЛЕНИЯ О ЗАКАЗАХ В TELEGRAM
+    // ============================================
+    // Сюда нужно вставить адрес Cloudflare Worker,
+    // который описан в файле README-TELEGRAM.md.
+    // Пример: "https://planeta-order.example.workers.dev"
+    // Пока поле пустое, сайт работает в тестовом режиме:
+    // заказ не отправляется, а сайт честно предупреждает об этом.
+    const ORDER_SETTINGS = {
+      endpoint: "https://planeta-order.vadimka-koshelev-03.workers.dev"
+    };
+
+    // СПИСОК ТОВАРОВ В КАТАЛОГЕ (добавляйте, удаляйте или меняйте цены):
+    const PRODUCTS = [
+      {
+        id: 1,
+        title: "Кухонный гарнитур «Модерн»",
+        category: "kitchen",
+        price: "от 35 000 ₽",
+        priceValue: 35000,
+        desc: "Под заказ по вашим размерам. Доводчики, влагостойкая столешница.",
+        image: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 2,
+        title: "Диван угловой «Комфорт»",
+        category: "soft",
+        price: "от 28 500 ₽",
+        priceValue: 28500,
+        desc: "Механизм еврокнижка, большой бельевой ящик, антивандальная ткань.",
+        image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 3,
+        title: "Кровать двуспальная «Сканди»",
+        category: "bedroom",
+        price: "от 18 000 ₽",
+        priceValue: 18000,
+        desc: "Размер 160x200 см, прочный каркас, ортопедическое основание.",
+        image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 4,
+        title: "Шкаф-купе 3-х дверный",
+        category: "case",
+        price: "от 22 000 ₽",
+        priceValue: 22000,
+        desc: "Зеркальные вставки, продуманное наполнение для гардероба.",
+        image: "https://images.unsplash.com/photo-1595428774223-ef52624120d2?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 5,
+        title: "Обеденный стол и стулья",
+        category: "tables",
+        price: "от 12 500 ₽",
+        priceValue: 12500,
+        desc: "Раздвижной стол, массив дерева, прочные мягкие стулья.",
+        image: "https://images.unsplash.com/photo-1617806118233-18e1de247200?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: 6,
+        title: "Табуреты классические (комплект)",
+        category: "tables",
+        price: "от 1 200 ₽",
+        priceValue: 1200,
+        desc: "Прочные, устойчивые табуреты из массива сосны.",
+        image: "https://images.unsplash.com/photo-1503602642458-232111445657?w=600&auto=format&fit=crop&q=80"
+      }
+    ];
+  </script>
+
+  <!-- ШАПКА САЙТА -->
+  <header class="bg-white/95 backdrop-blur-md sticky top-0 z-50 border-b border-stone-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-couch text-2xl accent-text"></i>
+          <span class="text-xl font-bold tracking-tight text-stone-800" id="headerName">Планета Мебели</span>
+        </div>
+        <p class="text-xs text-stone-500 hidden sm:block" id="headerAddress">г. Нижнеудинск, ул. Некрасова, 44г</p>
+        <span class="shop-status mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-200 text-stone-600">Проверяем режим работы…</span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a id="callBtnHeader" href="tel:+79149149196" class="flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-300 text-stone-700 text-sm font-semibold hover:bg-stone-100 transition">
+          <i class="fa-solid fa-phone text-emerald-600"></i>
+          <span class="hidden md:inline" id="headerPhone">8 (914) 914-91-96</span>
+          <span class="md:hidden">Позвонить</span>
+        </a>
+        <button type="button" onclick="openCart()" aria-label="Открыть корзину" class="relative flex items-center gap-2 px-3.5 py-2 rounded-xl accent-bg text-white text-sm font-semibold transition shadow-sm">
+          <i class="fa-solid fa-cart-shopping text-base"></i>
+          <span class="hidden sm:inline">Корзина</span>
+          <span id="cartCount" class="cart-count-badge hidden absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-stone-900 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ГЛАВНЫЙ БАННЕР -->
+  <section class="relative bg-stone-900 text-white py-16 md:py-24 px-4 overflow-hidden">
+    <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1600&auto=format&fit=crop&q=80"
+         alt="Интерьер"
+         class="absolute inset-0 w-full h-full object-cover opacity-25">
+
+    <div class="relative max-w-4xl mx-auto text-center">
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-stone-800/80 text-amber-200 border border-stone-700 mb-4">
+        📍 Мебельный магазин в Нижнеудинске
+      </span>
+      <h1 class="text-3xl md:text-5xl font-extrabold mb-4 leading-tight">
+        Уют и комфорт для вашего дома
+      </h1>
+      <p class="text-base md:text-xl text-stone-200 mb-8 max-w-2xl mx-auto">
+        От простых табуреток до роскошных кухонь и спален. Готовая мебель в наличии и быстрое изготовление любых моделей на заказ.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="#catalog" class="px-6 py-3.5 rounded-xl font-bold accent-bg text-white shadow-lg transition">
+          Смотреть каталог
+        </a>
+        <a href="#custom-order" class="px-6 py-3.5 rounded-xl font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition">
+          Заказать по своим размерам
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПРЕИМУЩЕСТВА -->
+  <section class="py-10 bg-stone-100 border-b border-stone-200">
+    <div class="max-w-6xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+      <div class="p-4 bg-white rounded-xl shadow-sm border border-stone-200">
+        <i class="fa-solid fa-ruler-combined text-2xl accent-text mb-2"></i>
+        <h4 class="font-bold text-sm">Любые размеры</h4>
+        <p class="text-xs text-stone-500 mt-1">Мебель на заказ под ваш дом</p>
+      </div>
+      <div class="p-4 bg-white rounded-xl shadow-sm border border-stone-200">
+        <i class="fa-solid fa-tag text-2xl accent-text mb-2"></i>
+        <h4 class="font-bold text-sm">Честные цены</h4>
+        <p class="text-xs text-stone-500 mt-1">Варианты под любой бюджет</p>
+      </div>
+      <div class="p-4 bg-white rounded-xl shadow-sm border border-stone-200">
+        <i class="fa-solid fa-truck-ramp-box text-2xl accent-text mb-2"></i>
+        <h4 class="font-bold text-sm">Доставка по городу</h4>
+        <p class="text-xs text-stone-500 mt-1">Бережно привезём и занесём</p>
+      </div>
+      <div class="p-4 bg-white rounded-xl shadow-sm border border-stone-200">
+        <i class="fa-solid fa-shield-halved text-2xl accent-text mb-2"></i>
+        <h4 class="font-bold text-sm">Гарантия качества</h4>
+        <p class="text-xs text-stone-500 mt-1">Надежные материалы и сборка</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- КАТАЛОГ -->
+  <section id="catalog" class="py-12 px-4 max-w-6xl mx-auto flex-grow w-full">
+    <div class="text-center mb-8">
+      <h2 class="text-2xl md:text-3xl font-bold text-stone-800">Каталог мебели</h2>
+      <p class="text-stone-500 text-sm mt-1">Популярные модели и образцы работ</p>
+
+      <!-- Фильтры -->
+      <div class="flex flex-wrap gap-2 justify-center mt-6" id="filterContainer">
+        <button onclick="filterProducts('all', this)" class="filter-btn active px-4 py-2 rounded-full text-xs font-semibold bg-stone-800 text-white transition">Все</button>
+        <button onclick="filterProducts('kitchen', this)" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Кухни</button>
+        <button onclick="filterProducts('soft', this)" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Мягкая мебель</button>
+        <button onclick="filterProducts('bedroom', this)" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Спальни</button>
+        <button onclick="filterProducts('case', this)" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Шкафы</button>
+        <button onclick="filterProducts('tables', this)" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition">Столы и стулья</button>
+      </div>
+    </div>
+
+    <!-- Сетка карточек -->
+    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Товары подгружаются автоматически из массива PRODUCTS -->
+    </div>
+  </section>
+
+  <!-- БЛОК: МЕБЕЛЬ НА ЗАКАЗ -->
+  <section id="custom-order" class="py-12 bg-amber-50/60 border-y border-amber-200/60 px-4">
+    <div class="max-w-4xl mx-auto text-center">
+      <div class="w-12 h-12 accent-bg text-white rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
+        <i class="fa-solid fa-pen-ruler"></i>
+      </div>
+      <h3 class="text-2xl font-bold text-stone-800 mb-3">Нужна мебель по индивидуальным размерам?</h3>
+      <p class="text-stone-600 max-w-xl mx-auto mb-6 text-sm md:text-base" id="customOrderDesc">
+        Изготовим кухню, шкаф-купе, гардеробную или спальню по вашим точным размерам, цвету и пожеланиям.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a id="customCallBtn" href="tel:+79149149196" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl accent-bg text-white font-semibold transition shadow-md">
+          <i class="fa-solid fa-phone"></i>
+          <span>Позвонить: <span id="customPhoneText">8 (914) 914-91-96</span></span>
+        </a>
+        <a href="#catalog" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white text-stone-800 border border-stone-300 hover:bg-stone-50 font-semibold transition shadow-sm">
+          <i class="fa-solid fa-couch accent-text"></i>
+          Смотреть каталог
+        </a>
+      </div>
+
+      <!-- Заявка на замер / индивидуальный заказ (уходит в Telegram) -->
+      <div class="mt-8 max-w-2xl mx-auto bg-white border border-amber-200 rounded-2xl p-5 sm:p-6 text-left shadow-sm">
+        <div id="customLeadWrap">
+          <h4 class="font-bold text-stone-800 text-lg mb-1 flex items-center gap-2">
+            <i class="fa-solid fa-pen-ruler accent-text"></i> Оставить заявку на замер
+          </h4>
+          <p class="text-sm text-stone-500 mb-4">Расскажите, что нужно изготовить. Продавец свяжется с вами, уточнит детали, размеры и стоимость.</p>
+
+          <div id="customLeadError" class="hidden mb-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3"></div>
+
+          <form id="customLeadForm" onsubmit="submitCustomLead(event)" novalidate>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1" for="leadName">Ваше имя *</label>
+                <input id="leadName" name="name" type="text" autocomplete="name" required placeholder="Например, Анна"
+                       class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1" for="leadPhone">Телефон *</label>
+                <input id="leadPhone" name="phone" type="tel" autocomplete="tel" required placeholder="+7 ___ ___-__-__"
+                       class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1" for="leadNeed">Что нужно изготовить?</label>
+                <select id="leadNeed" name="needType" class="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+                  <option>Кухня</option>
+                  <option>Шкаф-купе / гардеробная</option>
+                  <option>Кровать / спальня</option>
+                  <option>Диван / мягкая мебель</option>
+                  <option>Стол и стулья</option>
+                  <option>Другое</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1" for="leadContact">Как с вами связаться?</label>
+                <select id="leadContact" name="contactMethod" class="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+                  <option>Позвонить мне</option>
+                  <option>Написать в Telegram</option>
+                  <option>Написать в мессенджер</option>
+                  <option>Ответить по e-mail</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="block text-sm font-semibold text-stone-700 mt-4 mb-1" for="leadDetails">Размеры и пожелания</label>
+            <textarea id="leadDetails" name="details" rows="3" placeholder="Например: кухня 2,4 метра, цвет — светлое дерево, нужна столешница под камень…"
+                      class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]"></textarea>
+
+            <input id="leadWebsiteField" type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+
+            <label class="flex items-start gap-2 text-xs text-stone-500 mt-4 mb-5 cursor-pointer">
+              <input id="leadConsent" type="checkbox" required class="mt-0.5 accent-[#8C6D53]">
+              <span>Соглашаюсь с обработкой персональных данных для связи по заявке. *</span>
+            </label>
+
+            <button id="leadSubmitBtn" type="submit" class="w-full px-6 py-3.5 rounded-xl accent-bg text-white font-bold shadow-md transition disabled:opacity-60">
+              <i class="fa-solid fa-paper-plane mr-2"></i><span id="leadSubmitText">Отправить заявку на замер</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="customLeadSuccess" class="hidden text-center py-4">
+          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <h4 class="text-xl font-bold text-stone-800 mb-2">Спасибо, <span id="customLeadSuccessName">друг</span>!</h4>
+          <p class="text-sm text-stone-600 mb-1">Ваша заявка <strong id="customLeadId" class="text-stone-800"></strong> принята.</p>
+          <p class="text-sm text-stone-600 mb-5">Продавец свяжется с вами в ближайшее время и обсудит размеры и стоимость.</p>
+          <div id="customLeadDemoWarning" class="hidden mb-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 text-left">
+            <strong>Тестовый режим:</strong> заявка сформирована, но в Telegram пока не отправлена — адрес воркера не вставлен в `ORDER_SETTINGS.endpoint`.
+          </div>
+          <button type="button" onclick="resetCustomLead()" class="px-6 py-3.5 rounded-xl accent-bg text-white font-bold shadow-md transition w-full sm:w-auto">
+            Отправить ещё одну заявку
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- КОНТАКТЫ (без окна карты, только кнопки) -->
+  <section id="contacts" class="py-12 px-4 max-w-6xl mx-auto w-full">
+    <div class="bg-white rounded-2xl border border-stone-200 p-6 md:p-8 shadow-sm max-w-3xl mx-auto text-center">
+      <h3 class="text-2xl font-bold text-stone-800 mb-2">Ждём вас в гости!</h3>
+      <p class="text-stone-600 text-sm mb-6 max-w-xl mx-auto">Приходите лично, чтобы посмотреть образцы материалов, фурнитуры и получить бесплатную консультацию.</p>
+
+      <div class="grid sm:grid-cols-3 gap-3 text-left mb-6">
+        <div class="flex items-start gap-3 bg-stone-50 rounded-xl p-4 border border-stone-100">
+          <i class="fa-solid fa-location-dot accent-text mt-1 text-base"></i>
+          <div>
+            <strong class="block text-stone-800 text-sm">Адрес магазина:</strong>
+            <span id="contactAddress" class="text-sm text-stone-600">г. Нижнеудинск, ул. Некрасова, 44г</span>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 bg-stone-50 rounded-xl p-4 border border-stone-100">
+          <i class="fa-solid fa-clock accent-text mt-1 text-base"></i>
+          <div>
+            <strong class="block text-stone-800 text-sm">Режим работы:</strong>
+            <span id="contactHours" class="text-sm text-stone-600">Пн-Вс: 10:00 — 19:00</span>
+            <span class="shop-status mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-200 text-stone-600">Проверяем режим работы…</span>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 bg-stone-50 rounded-xl p-4 border border-stone-100">
+          <i class="fa-solid fa-phone accent-text mt-1 text-base"></i>
+          <div>
+            <strong class="block text-stone-800 text-sm">Телефон:</strong>
+            <a id="contactPhone" href="tel:+79149149196" class="text-sm text-stone-800 font-semibold underline">8 (914) 914-91-96</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-3 justify-center">
+        <a id="routeYandex" href="https://yandex.ru/maps/?text=Нижнеудинск%20Некрасова%2044г" target="_blank" rel="noopener" class="px-5 py-3 rounded-xl bg-stone-900 text-white text-sm font-semibold hover:bg-stone-800 transition inline-flex items-center gap-2">
+          <i class="fa-solid fa-map-location-dot"></i> Найти в Яндекс.Картах
+        </a>
+        <a id="route2gis" href="https://2gis.ru/search/Нижнеудинск%20Некрасова%2044г" target="_blank" rel="noopener" class="px-5 py-3 rounded-xl border border-stone-300 text-stone-700 text-sm font-semibold hover:bg-stone-50 transition inline-flex items-center gap-2">
+          <i class="fa-solid fa-location-arrow accent-text"></i> Найти в 2ГИС
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПОДВАЛ -->
+  <footer class="bg-stone-900 text-stone-400 py-8 px-4 text-center text-xs mt-auto">
+    <p class="font-bold text-stone-200 text-sm mb-1" id="footerName">Планета Мебели</p>
+    <p>© <span id="currentYear"></span> Все права защищены. Нижнеудинск.</p>
+  </footer>
+
+  <!-- МОБИЛЬНАЯ НИЖНЯЯ ПАНЕЛЬ: Позвонить / Каталог / Корзина -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur border-t border-stone-200 shadow-[0_-2px_12px_rgba(0,0,0,0.08)]" aria-label="Быстрая навигация">
+    <div class="grid grid-cols-3 text-center" style="padding-bottom: env(safe-area-inset-bottom);">
+      <a id="mobileCallBtn" href="tel:+79149149196" class="py-3 flex flex-col items-center text-stone-700 active:bg-stone-100">
+        <i class="fa-solid fa-phone text-lg mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Позвонить</span>
+      </a>
+      <a href="#catalog" class="py-3 flex flex-col items-center text-stone-700 active:bg-stone-100">
+        <i class="fa-solid fa-couch text-lg mb-0.5 accent-text"></i>
+        <span class="text-[11px] font-semibold">Каталог</span>
+      </a>
+      <button type="button" onclick="openCart()" class="relative py-3 flex flex-col items-center text-stone-700 active:bg-stone-100" aria-label="Открыть корзину">
+        <span class="relative inline-block">
+          <i class="fa-solid fa-cart-shopping text-lg mb-0.5"></i>
+          <span class="cart-count-badge hidden absolute -top-2 -right-3 min-w-[20px] h-[20px] px-1 rounded-full bg-stone-900 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">0</span>
+        </span>
+        <span class="text-[11px] font-semibold">Корзина</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- КОРЗИНА: ВЫДВИЖНАЯ ПАНЕЛЬ -->
+  <div id="cartOverlay" onclick="closeCart()" class="fixed inset-0 bg-black/50 z-[60] hidden"></div>
+  <aside id="cartDrawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white z-[70] translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" aria-label="Корзина">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-stone-200">
+      <h3 class="text-lg font-bold text-stone-800 flex items-center gap-2">
+        <i class="fa-solid fa-cart-shopping accent-text"></i> Ваша корзина
+      </h3>
+      <button type="button" onclick="closeCart()" aria-label="Закрыть корзину" class="w-9 h-9 rounded-full hover:bg-stone-100 flex items-center justify-center text-stone-600">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <div id="cartItems" class="flex-1 overflow-y-auto p-4 space-y-3 bg-stone-50"></div>
+
+    <div id="cartFooter" class="border-t border-stone-200 p-5 bg-white hidden">
+      <div class="flex items-baseline justify-between mb-1">
+        <span class="text-sm text-stone-500">Итого предварительно:</span>
+        <span id="cartTotal" class="text-xl font-bold accent-text">от 0 ₽</span>
+      </div>
+      <p class="text-[11px] text-stone-400 mb-4">Цены в каталоге указаны «от». Точную стоимость, наличие и сроки подтвердит продавец после вашего заказа.</p>
+      <button type="button" onclick="openCheckout()" class="w-full px-6 py-3.5 rounded-xl accent-bg text-white font-bold shadow-md transition">
+        Оформить заказ
+      </button>
+      <button type="button" onclick="clearCart()" class="w-full mt-2 px-6 py-2.5 rounded-xl text-stone-500 text-sm font-semibold hover:bg-stone-100 transition">
+        Очистить корзину
+      </button>
+    </div>
+  </aside>
+
+  <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
+  <div id="orderModal" class="fixed inset-0 z-[80] hidden items-end sm:items-center justify-center p-3">
+    <div class="absolute inset-0 bg-black/60" onclick="closeOrderModal()"></div>
+    <div class="relative bg-white w-full max-w-lg rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
+
+      <!-- Форма заказа -->
+      <div id="orderFormWrap" class="p-6">
+        <div class="flex items-start justify-between mb-1">
+          <h3 class="text-xl font-bold text-stone-800">Оформление заказа</h3>
+          <button type="button" onclick="closeOrderModal()" aria-label="Закрыть" class="w-9 h-9 -mt-1 -mr-1 rounded-full hover:bg-stone-100 flex items-center justify-center text-stone-600">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+        <p class="text-sm text-stone-500 mb-4">Заполните контакты — продавец получит ваш заказ и свяжется с вами для подтверждения.</p>
+
+        <div id="orderSummary" class="bg-stone-50 border border-stone-200 rounded-xl p-4 text-sm mb-5"></div>
+
+        <div id="orderError" class="hidden mb-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3"></div>
+
+        <form id="orderForm" onsubmit="submitOrder(event)" novalidate>
+          <label class="block text-sm font-semibold text-stone-700 mb-1" for="customerName">Ваше имя *</label>
+          <input id="customerName" name="name" type="text" autocomplete="name" required placeholder="Например, Анна"
+                 class="w-full mb-4 px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+
+          <label class="block text-sm font-semibold text-stone-700 mb-1" for="customerPhone">Телефон *</label>
+          <input id="customerPhone" name="phone" type="tel" autocomplete="tel" required placeholder="+7 ___ ___-__-__"
+                 class="w-full mb-4 px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+
+          <label class="block text-sm font-semibold text-stone-700 mb-1" for="contactMethod">Как с вами связаться?</label>
+          <select id="contactMethod" name="contactMethod" class="w-full mb-4 px-4 py-3 rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+            <option>Позвонить мне</option>
+            <option>Написать в Telegram</option>
+            <option>Написать в мессенджер</option>
+            <option>Ответить по e-mail</option>
+          </select>
+
+          <label class="block text-sm font-semibold text-stone-700 mb-1" for="customerComment">Комментарий к заказу</label>
+          <textarea id="customerComment" name="comment" rows="3" placeholder="Размеры, цвет, адрес доставки, пожелания…"
+                    class="w-full mb-4 px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]"></textarea>
+
+          <!-- Скрытое поле против спам-ботов -->
+          <input id="websiteField" type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+
+          <label class="flex items-start gap-2 text-xs text-stone-500 mb-5 cursor-pointer">
+            <input id="consent" type="checkbox" required class="mt-0.5 accent-[#8C6D53]">
+            <span>Соглашаюсь с обработкой персональных данных для оформления и подтверждения заказа. *</span>
+          </label>
+
+          <button id="submitOrderBtn" type="submit" class="w-full px-6 py-3.5 rounded-xl accent-bg text-white font-bold shadow-md transition disabled:opacity-60">
+            <i class="fa-solid fa-paper-plane mr-2"></i><span id="submitOrderText">Отправить заказ</span>
+          </button>
+          <p class="text-[11px] text-stone-400 text-center mt-3">После отправки продавец перезвонит вам и подтвердит точную цену, наличие и сроки.</p>
+        </form>
+      </div>
+
+      <!-- Успешная отправка -->
+      <div id="orderSuccessWrap" class="p-8 text-center hidden">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
+          <i class="fa-solid fa-check"></i>
+        </div>
+        <h3 class="text-xl font-bold text-stone-800 mb-2">Спасибо, <span id="successName">друг</span>!</h3>
+        <p class="text-sm text-stone-600 mb-1">Ваш заказ <strong id="successOrderId" class="text-stone-800"></strong> принят.</p>
+        <p id="successContactText" class="text-sm text-stone-600 mb-5">Продавец свяжется с вами в ближайшее время.</p>
+        <div id="demoWarning" class="hidden mb-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 text-left">
+          <strong>Тестовый режим:</strong> заказ сформирован, но в Telegram пока не отправлен — продавец ещё не подключил бота. Подключение описано в файле <strong>README-TELEGRAM.md</strong>.
+        </div>
+        <button type="button" onclick="closeOrderModal()" class="px-6 py-3.5 rounded-xl accent-bg text-white font-bold shadow-md transition w-full sm:w-auto">
+          Продолжить покупки
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Скрипт: контакты, каталог, корзина, заказ в Telegram -->
+  <script>
+    // ---------- Контакты магазина ----------
+    document.getElementById('headerName').innerText = SHOP_DATA.name;
+    document.getElementById('footerName').innerText = SHOP_DATA.name;
+    document.getElementById('headerAddress').innerText = SHOP_DATA.city + ', ' + SHOP_DATA.address;
+    document.getElementById('contactAddress').innerText = SHOP_DATA.city + ', ' + SHOP_DATA.address;
+    document.getElementById('headerPhone').innerText = SHOP_DATA.phoneDisplay;
+    document.getElementById('contactPhone').innerText = SHOP_DATA.phoneDisplay;
+    document.getElementById('customPhoneText').innerText = SHOP_DATA.phoneDisplay;
+    document.getElementById('contactPhone').href = 'tel:' + SHOP_DATA.phoneRaw;
+    document.getElementById('callBtnHeader').href = 'tel:' + SHOP_DATA.phoneRaw;
+    document.getElementById('customCallBtn').href = 'tel:' + SHOP_DATA.phoneRaw;
+    document.getElementById('mobileCallBtn').href = 'tel:' + SHOP_DATA.phoneRaw;
+
+    // Плашка "Сейчас открыто / закрыто" по времени магазина (часовой пояс Красноярска)
+    function updateShopStatus() {
+      let hour = new Date().getHours();
+      let minute = new Date().getMinutes();
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Krasnoyarsk', hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(new Date());
+        const map = {};
+        parts.forEach(p => { map[p.type] = p.value; });
+        hour = Number(map.hour) % 24;
+        minute = Number(map.minute);
+      } catch (e) { /* если часовой пояс недоступен — используем время устройства */ }
+
+      const openHour = Number(SHOP_DATA.openHour != null ? SHOP_DATA.openHour : 10);
+      const closeHour = Number(SHOP_DATA.closeHour != null ? SHOP_DATA.closeHour : 19);
+      const isOpen = hour >= openHour && hour < closeHour;
+
+      let text;
+      if (isOpen) text = '● Сейчас открыто · до ' + closeHour + ':00';
+      else if (hour < openHour) text = '● Сейчас закрыто · откроемся в ' + openHour + ':00';
+      else text = '● Сейчас закрыто · откроемся завтра в ' + openHour + ':00';
+
+      const base = 'shop-status mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ';
+      document.querySelectorAll('.shop-status').forEach(el => {
+        el.textContent = text;
+        el.className = base + (isOpen ? 'bg-emerald-100 text-emerald-700' : 'bg-stone-200 text-stone-600');
+      });
+    }
+    updateShopStatus();
+    setInterval(updateShopStatus, 60000);
+    document.getElementById('contactHours').innerText = SHOP_DATA.workingHours;
+    document.getElementById('customOrderDesc').innerText = SHOP_DATA.customOrderText;
+    document.getElementById('currentYear').innerText = new Date().getFullYear();
+
+    // ---------- Каталог ----------
+    function renderCards(items) {
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = '';
+
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = "bg-white rounded-2xl overflow-hidden border border-stone-200 shadow-sm flex flex-col hover:shadow-md transition";
+        card.innerHTML =
+          '<div class="h-48 overflow-hidden bg-stone-100">' +
+            '<img src="' + item.image + '" alt="' + escapeHtml(item.title) + '" class="w-full h-full object-cover transition duration-300 hover:scale-105" loading="lazy">' +
+          '</div>' +
+          '<div class="p-5 flex flex-col flex-grow">' +
+            '<div class="flex justify-between items-baseline mb-2">' +
+              '<h3 class="font-bold text-base text-stone-800 leading-snug">' + escapeHtml(item.title) + '</h3>' +
+            '</div>' +
+            '<p class="text-xs text-stone-500 mb-4 flex-grow">' + escapeHtml(item.desc) + '</p>' +
+            '<div class="pt-3 border-t border-stone-100 flex items-center justify-between mb-4">' +
+              '<div><span class="text-xs text-stone-400 block">Стоимость:</span>' +
+              '<span class="text-base font-bold accent-text">' + escapeHtml(item.price) + '</span></div>' +
+            '</div>' +
+            '<button type="button" onclick="addToCart(' + item.id + ', this)" class="w-full px-4 py-3 rounded-xl accent-bg text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">' +
+              '<i class="fa-solid fa-cart-plus"></i><span>Добавить в корзину</span>' +
+            '</button>' +
+          '</div>';
+        grid.appendChild(card);
+      });
+    }
+
+    function filterProducts(category, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.remove('bg-stone-800', 'text-white');
+        b.classList.add('bg-white', 'text-stone-700', 'border', 'border-stone-300');
+      });
+      if (btn) {
+        btn.classList.add('bg-stone-800', 'text-white');
+        btn.classList.remove('bg-white', 'text-stone-700');
+      }
+      renderCards(category === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.category === category));
+    }
+
+    // ---------- Корзина ----------
+    const CART_KEY = 'planeta_cart_v1';
+    let cart = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(CART_KEY) || '{}');
+      if (saved && typeof saved === 'object') cart = saved;
+    } catch (e) { cart = {}; }
+
+    function saveCart() {
+      try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
+    }
+
+    function formatRub(n) {
+      return Number(n || 0).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function cartEntries() {
+      return Object.keys(cart)
+        .map(id => PRODUCTS.find(p => p.id === Number(id)))
+        .filter(Boolean)
+        .map(p => ({ product: p, qty: Math.max(1, Number(cart[p.id]) || 0) }));
+    }
+
+    function cartTotals() {
+      const entries = cartEntries();
+      const count = entries.reduce((s, e) => s + e.qty, 0);
+      const total = entries.reduce((s, e) => s + (Number(e.product.priceValue) || 0) * e.qty, 0);
+      return { entries, count, total };
+    }
+
+    function updateCartUI() {
+      const { entries, count, total } = cartTotals();
+      document.querySelectorAll('.cart-count-badge').forEach(badge => {
+        badge.textContent = count;
+        badge.classList.toggle('hidden', count === 0);
+        badge.classList.toggle('flex', count > 0);
+      });
+
+      const box = document.getElementById('cartItems');
+      const footer = document.getElementById('cartFooter');
+
+      if (!entries.length) {
+        footer.classList.add('hidden');
+        box.innerHTML =
+          '<div class="text-center py-14 px-4">' +
+            '<div class="w-16 h-16 mx-auto mb-4 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-2xl"><i class="fa-solid fa-cart-shopping"></i></div>' +
+            '<p class="font-bold text-stone-800 mb-1">Корзина пока пуста</p>' +
+            '<p class="text-sm text-stone-500 mb-5">Загляните в каталог и добавьте нужную мебель.</p>' +
+            '<button type="button" onclick="closeCart()" class="px-5 py-3 rounded-xl accent-bg text-white text-sm font-bold">Перейти в каталог</button>' +
+          '</div>';
+        return;
+      }
+
+      footer.classList.remove('hidden');
+      document.getElementById('cartTotal').textContent = 'от ' + formatRub(total);
+      box.innerHTML = '';
+
+      entries.forEach(({ product, qty }) => {
+        const row = document.createElement('div');
+        row.className = 'bg-white border border-stone-200 rounded-2xl p-3 flex gap-3 items-center shadow-sm';
+        row.innerHTML =
+          '<img src="' + product.image + '" alt="' + escapeHtml(product.title) + '" class="w-16 h-16 rounded-xl object-cover bg-stone-100 shrink-0">' +
+          '<div class="flex-grow min-w-0">' +
+            '<p class="font-bold text-sm text-stone-800 leading-snug">' + escapeHtml(product.title) + '</p>' +
+            '<p class="text-sm accent-text font-bold mt-1">' + escapeHtml(product.price) + '</p>' +
+            '<div class="flex items-center gap-2 mt-2">' +
+              '<button type="button" onclick="changeQty(' + product.id + ', -1)" aria-label="Уменьшить количество" class="w-8 h-8 rounded-lg border border-stone-300 hover:bg-stone-100 font-bold">−</button>' +
+              '<span class="w-8 text-center font-bold text-sm">' + qty + '</span>' +
+              '<button type="button" onclick="changeQty(' + product.id + ', 1)" aria-label="Увеличить количество" class="w-8 h-8 rounded-lg border border-stone-300 hover:bg-stone-100 font-bold">+</button>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" onclick="removeFromCart(' + product.id + ')" aria-label="Убрать из корзины" class="w-9 h-9 rounded-full hover:bg-red-50 text-stone-400 hover:text-red-600 shrink-0"><i class="fa-solid fa-trash"></i></button>';
+        box.appendChild(row);
+      });
+    }
+
+    function addToCart(id, btn) {
+      cart[id] = (Number(cart[id]) || 0) + 1;
+      saveCart();
+      updateCartUI();
+
+      document.querySelectorAll('.cart-count-badge').forEach(badge => {
+        badge.classList.remove('cart-bump');
+        void badge.offsetWidth;
+        badge.classList.add('cart-bump');
+      });
+
+      if (btn) {
+        const label = btn.querySelector('span');
+        const original = label ? label.innerText : '';
+        if (label) label.innerText = 'Добавлено ✓';
+        btn.classList.add('opacity-90');
+        setTimeout(() => {
+          if (label) label.innerText = original || 'Добавить в корзину';
+          btn.classList.remove('opacity-90');
+        }, 1400);
+      }
+    }
+
+    function changeQty(id, delta) {
+      const next = (Number(cart[id]) || 0) + delta;
+      if (next <= 0) delete cart[id]; else cart[id] = next;
+      saveCart();
+      updateCartUI();
+    }
+
+    function removeFromCart(id) {
+      delete cart[id];
+      saveCart();
+      updateCartUI();
+    }
+
+    function clearCart() {
+      if (!Object.keys(cart).length) return;
+      cart = {};
+      saveCart();
+      updateCartUI();
+    }
+
+    function openCart() {
+      updateCartUI();
+      document.getElementById('cartOverlay').classList.remove('hidden');
+      document.getElementById('cartDrawer').classList.remove('translate-x-full');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCart() {
+      document.getElementById('cartOverlay').classList.add('hidden');
+      document.getElementById('cartDrawer').classList.add('translate-x-full');
+      document.body.style.overflow = '';
+    }
+
+    // ---------- Оформление и отправка заказа ----------
+    function openCheckout() {
+      const { entries, total } = cartTotals();
+      if (!entries.length) return;
+      closeCart();
+
+      const summary = document.getElementById('orderSummary');
+      summary.innerHTML = '<p class="font-bold text-stone-800 mb-2">Ваш заказ:</p>' +
+        entries.map(({ product, qty }) =>
+          '<div class="flex justify-between gap-3 py-1"><span>' + escapeHtml(product.title) + ' × ' + qty + '</span><span class="font-semibold whitespace-nowrap">' + escapeHtml(product.price) + '</span></div>'
+        ).join('') +
+        '<div class="flex justify-between gap-3 pt-2 mt-2 border-t border-stone-200"><span class="font-bold">Итого предварительно:</span><span class="font-bold accent-text">от ' + formatRub(total) + '</span></div>';
+
+      document.getElementById('orderFormWrap').classList.remove('hidden');
+      document.getElementById('orderSuccessWrap').classList.add('hidden');
+      hideOrderError();
+
+      const modal = document.getElementById('orderModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeOrderModal() {
+      const modal = document.getElementById('orderModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function showOrderError(msg) {
+      const box = document.getElementById('orderError');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideOrderError() {
+      document.getElementById('orderError').classList.add('hidden');
+    }
+
+    function setSubmitLoading(loading) {
+      const btn = document.getElementById('submitOrderBtn');
+      const text = document.getElementById('submitOrderText');
+      btn.disabled = loading;
+      text.textContent = loading ? 'Отправляем…' : 'Отправить заказ';
+    }
+
+    function showOrderSuccess(order, isDemo) {
+      document.getElementById('orderFormWrap').classList.add('hidden');
+      const wrap = document.getElementById('orderSuccessWrap');
+      wrap.classList.remove('hidden');
+      document.getElementById('successName').textContent = order.customer.name || 'друг';
+      document.getElementById('successOrderId').textContent = '№ ' + order.orderId;
+      document.getElementById('successContactText').textContent =
+        'Продавец свяжется с вами так: ' + (order.customer.contactMethod || 'Позвонить мне').toLowerCase() + ' — по телефону ' + order.customer.phone + '.';
+      document.getElementById('demoWarning').classList.toggle('hidden', !isDemo);
+    }
+
+    async function submitOrder(event) {
+      event.preventDefault();
+      hideOrderError();
+
+      // Защита от спам-ботов: скрытое поле должно быть пустым
+      if (document.getElementById('websiteField').value) return;
+
+      const name = document.getElementById('customerName').value.trim();
+      const phone = document.getElementById('customerPhone').value.trim();
+      const contactMethod = document.getElementById('contactMethod').value;
+      const comment = document.getElementById('customerComment').value.trim();
+      const consent = document.getElementById('consent').checked;
+
+      if (!name) { showOrderError('Пожалуйста, укажите ваше имя.'); return; }
+      if (phone.replace(/\D/g, '').length < 10) { showOrderError('Пожалуйста, проверьте номер телефона — продавец не сможет перезвонить без него.'); return; }
+      if (!consent) { showOrderError('Нужно согласие на обработку персональных данных.'); return; }
+
+      const { entries, total } = cartTotals();
+      if (!entries.length) { showOrderError('Корзина пуста. Добавьте товар из каталога.'); return; }
+
+      const order = {
+        orderId: 'PM-' + Date.now().toString().slice(-6),
+        createdAt: new Date().toISOString(),
+        source: window.location.href,
+        customer: { name, phone, contactMethod, comment },
+        items: entries.map(({ product, qty }) => ({
+          id: product.id,
+          title: product.title,
+          qty,
+          priceLabel: product.price,
+          priceValue: Number(product.priceValue) || 0
+        })),
+        totalPrelim: total,
+        website: ''
+      };
+
+      const endpoint = (ORDER_SETTINGS.endpoint || '').trim();
+
+      // Тестовый режим: бот ещё не подключён владельцем сайта
+      if (!endpoint) {
+        setSubmitLoading(true);
+        setTimeout(() => {
+          try { localStorage.setItem('planeta_last_order', JSON.stringify(order)); } catch (e) {}
+          cart = {};
+          saveCart();
+          updateCartUI();
+          setSubmitLoading(false);
+          showOrderSuccess(order, true);
+          document.getElementById('orderForm').reset();
+        }, 700);
+        return;
+      }
+
+      setSubmitLoading(true);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(order),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (!response.ok) throw new Error('Server error ' + response.status);
+
+        cart = {};
+        saveCart();
+        updateCartUI();
+        showOrderSuccess(order, false);
+        document.getElementById('orderForm').reset();
+      } catch (e) {
+        clearTimeout(timer);
+        showOrderError('Не удалось отправить заказ. Проверьте интернет или позвоните нам: ' + SHOP_DATA.phoneDisplay + '. Ваша корзина сохранена.');
+      } finally {
+        setSubmitLoading(false);
+      }
+    }
+
+    // ---------- Заявка на замер / индивидуальный заказ ----------
+    function showCustomLeadError(msg) {
+      const box = document.getElementById('customLeadError');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideCustomLeadError() {
+      document.getElementById('customLeadError').classList.add('hidden');
+    }
+
+    function setLeadLoading(loading) {
+      const btn = document.getElementById('leadSubmitBtn');
+      const text = document.getElementById('leadSubmitText');
+      btn.disabled = loading;
+      text.textContent = loading ? 'Отправляем…' : 'Отправить заявку на замер';
+    }
+
+    function resetCustomLead() {
+      document.getElementById('customLeadSuccess').classList.add('hidden');
+      document.getElementById('customLeadWrap').classList.remove('hidden');
+      document.getElementById('customLeadForm').reset();
+      hideCustomLeadError();
+    }
+
+    function showCustomLeadSuccess(order, isDemo) {
+      document.getElementById('customLeadWrap').classList.add('hidden');
+      document.getElementById('customLeadSuccess').classList.remove('hidden');
+      document.getElementById('customLeadSuccessName').textContent = order.customer.name || 'друг';
+      document.getElementById('customLeadId').textContent = '№ ' + order.orderId;
+      document.getElementById('customLeadDemoWarning').classList.toggle('hidden', !isDemo);
+    }
+
+    async function submitCustomLead(event) {
+      event.preventDefault();
+      hideCustomLeadError();
+
+      if (document.getElementById('leadWebsiteField').value) return;
+
+      const name = document.getElementById('leadName').value.trim();
+      const phone = document.getElementById('leadPhone').value.trim();
+      const needType = document.getElementById('leadNeed').value;
+      const contactMethod = document.getElementById('leadContact').value;
+      const details = document.getElementById('leadDetails').value.trim();
+      const consent = document.getElementById('leadConsent').checked;
+
+      if (!name) { showCustomLeadError('Пожалуйста, укажите ваше имя.'); return; }
+      if (phone.replace(/\D/g, '').length < 10) { showCustomLeadError('Пожалуйста, проверьте номер телефона — продавец не сможет перезвонить без него.'); return; }
+      if (!consent) { showCustomLeadError('Нужно согласие на обработку персональных данных.'); return; }
+
+      // comment собран текстом — для совместимости со старым воркером,
+      // который показывает заявку как обычный заказ с одной позицией.
+      const composedComment =
+        'Что нужно изготовить: ' + needType + '\n' +
+        'Размеры и пожелания: ' + (details || 'не указаны');
+
+      const order = {
+        type: 'custom_lead',
+        orderId: 'ZM-' + Date.now().toString().slice(-6),
+        createdAt: new Date().toISOString(),
+        source: window.location.href,
+        customer: { name, phone, contactMethod, comment: composedComment, needType, details },
+        items: [{
+          id: 0,
+          title: 'Индивидуальный заказ / замер — ' + needType,
+          qty: 1,
+          priceLabel: 'расчёт после связи',
+          priceValue: 0
+        }],
+        totalPrelim: 0,
+        website: ''
+      };
+
+      const endpoint = (ORDER_SETTINGS.endpoint || '').trim();
+
+      if (!endpoint) {
+        setLeadLoading(true);
+        setTimeout(() => {
+          try { localStorage.setItem('planeta_last_lead', JSON.stringify(order)); } catch (e) {}
+          setLeadLoading(false);
+          showCustomLeadSuccess(order, true);
+          document.getElementById('customLeadForm').reset();
+        }, 700);
+        return;
+      }
+
+      setLeadLoading(true);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(order),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (!response.ok) throw new Error('Server error ' + response.status);
+        showCustomLeadSuccess(order, false);
+        document.getElementById('customLeadForm').reset();
+      } catch (e) {
+        clearTimeout(timer);
+        showCustomLeadError('Не удалось отправить заявку. Проверьте интернет или позвоните нам: ' + SHOP_DATA.phoneDisplay + '.');
+      } finally {
+        setLeadLoading(false);
+      }
+    }
+
+    // ---------- Инициализация ----------
+    renderCards(PRODUCTS);
+    updateCartUI();
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeCart(); closeOrderModal(); }
+    });
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d86ad44c67ce1a',t:'MTc5Nzg3MjE1Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d86ad44c67ce1a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
