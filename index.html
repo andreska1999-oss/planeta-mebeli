@@ -16,7 +16,7 @@
     .cart-bump { animation: cartBump .35s ease; }
   </style>
 </head>
-<body class="bg-stone-50 text-slate-800 antialiased flex flex-col min-h-screen">
+<body class="bg-stone-50 text-slate-800 antialiased flex flex-col min-h-screen pb-16 md:pb-0">
 
   <!-- ========================================== -->
   <!-- БЛОК ДАННЫХ ДЛЯ РЕДАКТИРОВАНИЯ С ТЕЛЕФОНА -->
@@ -30,6 +30,8 @@
       phoneDisplay: "8 (914) 914-91-96",
       phoneRaw: "+79149149196",        // номер для звонков без пробелов
       workingHours: "Пн-Вс: 10:00 — 19:00",
+      openHour: 10,    // время открытия (для плашки "Сейчас открыто")
+      closeHour: 19,   // время закрытия
       customOrderText: "Изготавливаем корпусную и мягкую мебель по вашим индивидуальным размерам и пожеланиям за 14 дней!"
     };
 
@@ -113,6 +115,7 @@
           <span class="text-xl font-bold tracking-tight text-stone-800" id="headerName">Планета Мебели</span>
         </div>
         <p class="text-xs text-stone-500 hidden sm:block" id="headerAddress">г. Нижнеудинск, ул. Некрасова, 44г</p>
+        <span class="shop-status mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-200 text-stone-600">Проверяем режим работы…</span>
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
@@ -124,7 +127,7 @@
         <button type="button" onclick="openCart()" aria-label="Открыть корзину" class="relative flex items-center gap-2 px-3.5 py-2 rounded-xl accent-bg text-white text-sm font-semibold transition shadow-sm">
           <i class="fa-solid fa-cart-shopping text-base"></i>
           <span class="hidden sm:inline">Корзина</span>
-          <span id="cartCount" class="hidden absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-stone-900 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">0</span>
+          <span id="cartCount" class="cart-count-badge hidden absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-stone-900 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">0</span>
         </button>
       </div>
     </div>
@@ -227,6 +230,84 @@
           Смотреть каталог
         </a>
       </div>
+
+      <!-- Заявка на замер / индивидуальный заказ (уходит в Telegram) -->
+      <div class="mt-8 max-w-2xl mx-auto bg-white border border-amber-200 rounded-2xl p-5 sm:p-6 text-left shadow-sm">
+        <div id="customLeadWrap">
+          <h4 class="font-bold text-stone-800 text-lg mb-1 flex items-center gap-2">
+            <i class="fa-solid fa-pen-ruler accent-text"></i> Оставить заявку на замер
+          </h4>
+          <p class="text-sm text-stone-500 mb-4">Расскажите, что нужно изготовить. Продавец свяжется с вами, уточнит детали, размеры и стоимость.</p>
+
+          <div id="customLeadError" class="hidden mb-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3"></div>
+
+          <form id="customLeadForm" onsubmit="submitCustomLead(event)" novalidate>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1" for="leadName">Ваше имя *</label>
+                <input id="leadName" name="name" type="text" autocomplete="name" required placeholder="Например, Анна"
+                       class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1" for="leadPhone">Телефон *</label>
+                <input id="leadPhone" name="phone" type="tel" autocomplete="tel" required placeholder="+7 ___ ___-__-__"
+                       class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1" for="leadNeed">Что нужно изготовить?</label>
+                <select id="leadNeed" name="needType" class="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+                  <option>Кухня</option>
+                  <option>Шкаф-купе / гардеробная</option>
+                  <option>Кровать / спальня</option>
+                  <option>Диван / мягкая мебель</option>
+                  <option>Стол и стулья</option>
+                  <option>Другое</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1" for="leadContact">Как с вами связаться?</label>
+                <select id="leadContact" name="contactMethod" class="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]">
+                  <option>Позвонить мне</option>
+                  <option>Написать в Telegram</option>
+                  <option>Написать в мессенджер</option>
+                  <option>Ответить по e-mail</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="block text-sm font-semibold text-stone-700 mt-4 mb-1" for="leadDetails">Размеры и пожелания</label>
+            <textarea id="leadDetails" name="details" rows="3" placeholder="Например: кухня 2,4 метра, цвет — светлое дерево, нужна столешница под камень…"
+                      class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#8C6D53]/40 focus:border-[#8C6D53]"></textarea>
+
+            <input id="leadWebsiteField" type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+
+            <label class="flex items-start gap-2 text-xs text-stone-500 mt-4 mb-5 cursor-pointer">
+              <input id="leadConsent" type="checkbox" required class="mt-0.5 accent-[#8C6D53]">
+              <span>Соглашаюсь с обработкой персональных данных для связи по заявке. *</span>
+            </label>
+
+            <button id="leadSubmitBtn" type="submit" class="w-full px-6 py-3.5 rounded-xl accent-bg text-white font-bold shadow-md transition disabled:opacity-60">
+              <i class="fa-solid fa-paper-plane mr-2"></i><span id="leadSubmitText">Отправить заявку на замер</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="customLeadSuccess" class="hidden text-center py-4">
+          <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <h4 class="text-xl font-bold text-stone-800 mb-2">Спасибо, <span id="customLeadSuccessName">друг</span>!</h4>
+          <p class="text-sm text-stone-600 mb-1">Ваша заявка <strong id="customLeadId" class="text-stone-800"></strong> принята.</p>
+          <p class="text-sm text-stone-600 mb-5">Продавец свяжется с вами в ближайшее время и обсудит размеры и стоимость.</p>
+          <div id="customLeadDemoWarning" class="hidden mb-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 text-left">
+            <strong>Тестовый режим:</strong> заявка сформирована, но в Telegram пока не отправлена — адрес воркера не вставлен в `ORDER_SETTINGS.endpoint`.
+          </div>
+          <button type="button" onclick="resetCustomLead()" class="px-6 py-3.5 rounded-xl accent-bg text-white font-bold shadow-md transition w-full sm:w-auto">
+            Отправить ещё одну заявку
+          </button>
+        </div>
+      </div>
+
     </div>
   </section>
 
@@ -249,6 +330,7 @@
           <div>
             <strong class="block text-stone-800 text-sm">Режим работы:</strong>
             <span id="contactHours" class="text-sm text-stone-600">Пн-Вс: 10:00 — 19:00</span>
+            <span class="shop-status mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-200 text-stone-600">Проверяем режим работы…</span>
           </div>
         </div>
         <div class="flex items-start gap-3 bg-stone-50 rounded-xl p-4 border border-stone-100">
@@ -276,6 +358,27 @@
     <p class="font-bold text-stone-200 text-sm mb-1" id="footerName">Планета Мебели</p>
     <p>© <span id="currentYear"></span> Все права защищены. Нижнеудинск.</p>
   </footer>
+
+  <!-- МОБИЛЬНАЯ НИЖНЯЯ ПАНЕЛЬ: Позвонить / Каталог / Корзина -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur border-t border-stone-200 shadow-[0_-2px_12px_rgba(0,0,0,0.08)]" aria-label="Быстрая навигация">
+    <div class="grid grid-cols-3 text-center" style="padding-bottom: env(safe-area-inset-bottom);">
+      <a id="mobileCallBtn" href="tel:+79149149196" class="py-3 flex flex-col items-center text-stone-700 active:bg-stone-100">
+        <i class="fa-solid fa-phone text-lg mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Позвонить</span>
+      </a>
+      <a href="#catalog" class="py-3 flex flex-col items-center text-stone-700 active:bg-stone-100">
+        <i class="fa-solid fa-couch text-lg mb-0.5 accent-text"></i>
+        <span class="text-[11px] font-semibold">Каталог</span>
+      </a>
+      <button type="button" onclick="openCart()" class="relative py-3 flex flex-col items-center text-stone-700 active:bg-stone-100" aria-label="Открыть корзину">
+        <span class="relative inline-block">
+          <i class="fa-solid fa-cart-shopping text-lg mb-0.5"></i>
+          <span class="cart-count-badge hidden absolute -top-2 -right-3 min-w-[20px] h-[20px] px-1 rounded-full bg-stone-900 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">0</span>
+        </span>
+        <span class="text-[11px] font-semibold">Корзина</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- КОРЗИНА: ВЫДВИЖНАЯ ПАНЕЛЬ -->
   <div id="cartOverlay" onclick="closeCart()" class="fixed inset-0 bg-black/50 z-[60] hidden"></div>
@@ -393,6 +496,39 @@
     document.getElementById('contactPhone').href = 'tel:' + SHOP_DATA.phoneRaw;
     document.getElementById('callBtnHeader').href = 'tel:' + SHOP_DATA.phoneRaw;
     document.getElementById('customCallBtn').href = 'tel:' + SHOP_DATA.phoneRaw;
+    document.getElementById('mobileCallBtn').href = 'tel:' + SHOP_DATA.phoneRaw;
+
+    // Плашка "Сейчас открыто / закрыто" по времени магазина (часовой пояс Красноярска)
+    function updateShopStatus() {
+      let hour = new Date().getHours();
+      let minute = new Date().getMinutes();
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Krasnoyarsk', hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(new Date());
+        const map = {};
+        parts.forEach(p => { map[p.type] = p.value; });
+        hour = Number(map.hour) % 24;
+        minute = Number(map.minute);
+      } catch (e) { /* если часовой пояс недоступен — используем время устройства */ }
+
+      const openHour = Number(SHOP_DATA.openHour != null ? SHOP_DATA.openHour : 10);
+      const closeHour = Number(SHOP_DATA.closeHour != null ? SHOP_DATA.closeHour : 19);
+      const isOpen = hour >= openHour && hour < closeHour;
+
+      let text;
+      if (isOpen) text = '● Сейчас открыто · до ' + closeHour + ':00';
+      else if (hour < openHour) text = '● Сейчас закрыто · откроемся в ' + openHour + ':00';
+      else text = '● Сейчас закрыто · откроемся завтра в ' + openHour + ':00';
+
+      const base = 'shop-status mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ';
+      document.querySelectorAll('.shop-status').forEach(el => {
+        el.textContent = text;
+        el.className = base + (isOpen ? 'bg-emerald-100 text-emerald-700' : 'bg-stone-200 text-stone-600');
+      });
+    }
+    updateShopStatus();
+    setInterval(updateShopStatus, 60000);
     document.getElementById('contactHours').innerText = SHOP_DATA.workingHours;
     document.getElementById('customOrderDesc').innerText = SHOP_DATA.customOrderText;
     document.getElementById('currentYear').innerText = new Date().getFullYear();
@@ -476,10 +612,11 @@
 
     function updateCartUI() {
       const { entries, count, total } = cartTotals();
-      const badge = document.getElementById('cartCount');
-      badge.textContent = count;
-      badge.classList.toggle('hidden', count === 0);
-      badge.classList.toggle('flex', count > 0);
+      document.querySelectorAll('.cart-count-badge').forEach(badge => {
+        badge.textContent = count;
+        badge.classList.toggle('hidden', count === 0);
+        badge.classList.toggle('flex', count > 0);
+      });
 
       const box = document.getElementById('cartItems');
       const footer = document.getElementById('cartFooter');
@@ -524,10 +661,11 @@
       saveCart();
       updateCartUI();
 
-      const badge = document.getElementById('cartCount');
-      badge.classList.remove('cart-bump');
-      void badge.offsetWidth;
-      badge.classList.add('cart-bump');
+      document.querySelectorAll('.cart-count-badge').forEach(badge => {
+        badge.classList.remove('cart-bump');
+        void badge.offsetWidth;
+        badge.classList.add('cart-bump');
+      });
 
       if (btn) {
         const label = btn.querySelector('span');
@@ -711,6 +849,114 @@
       }
     }
 
+    // ---------- Заявка на замер / индивидуальный заказ ----------
+    function showCustomLeadError(msg) {
+      const box = document.getElementById('customLeadError');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideCustomLeadError() {
+      document.getElementById('customLeadError').classList.add('hidden');
+    }
+
+    function setLeadLoading(loading) {
+      const btn = document.getElementById('leadSubmitBtn');
+      const text = document.getElementById('leadSubmitText');
+      btn.disabled = loading;
+      text.textContent = loading ? 'Отправляем…' : 'Отправить заявку на замер';
+    }
+
+    function resetCustomLead() {
+      document.getElementById('customLeadSuccess').classList.add('hidden');
+      document.getElementById('customLeadWrap').classList.remove('hidden');
+      document.getElementById('customLeadForm').reset();
+      hideCustomLeadError();
+    }
+
+    function showCustomLeadSuccess(order, isDemo) {
+      document.getElementById('customLeadWrap').classList.add('hidden');
+      document.getElementById('customLeadSuccess').classList.remove('hidden');
+      document.getElementById('customLeadSuccessName').textContent = order.customer.name || 'друг';
+      document.getElementById('customLeadId').textContent = '№ ' + order.orderId;
+      document.getElementById('customLeadDemoWarning').classList.toggle('hidden', !isDemo);
+    }
+
+    async function submitCustomLead(event) {
+      event.preventDefault();
+      hideCustomLeadError();
+
+      if (document.getElementById('leadWebsiteField').value) return;
+
+      const name = document.getElementById('leadName').value.trim();
+      const phone = document.getElementById('leadPhone').value.trim();
+      const needType = document.getElementById('leadNeed').value;
+      const contactMethod = document.getElementById('leadContact').value;
+      const details = document.getElementById('leadDetails').value.trim();
+      const consent = document.getElementById('leadConsent').checked;
+
+      if (!name) { showCustomLeadError('Пожалуйста, укажите ваше имя.'); return; }
+      if (phone.replace(/\D/g, '').length < 10) { showCustomLeadError('Пожалуйста, проверьте номер телефона — продавец не сможет перезвонить без него.'); return; }
+      if (!consent) { showCustomLeadError('Нужно согласие на обработку персональных данных.'); return; }
+
+      // comment собран текстом — для совместимости со старым воркером,
+      // который показывает заявку как обычный заказ с одной позицией.
+      const composedComment =
+        'Что нужно изготовить: ' + needType + '\n' +
+        'Размеры и пожелания: ' + (details || 'не указаны');
+
+      const order = {
+        type: 'custom_lead',
+        orderId: 'ZM-' + Date.now().toString().slice(-6),
+        createdAt: new Date().toISOString(),
+        source: window.location.href,
+        customer: { name, phone, contactMethod, comment: composedComment, needType, details },
+        items: [{
+          id: 0,
+          title: 'Индивидуальный заказ / замер — ' + needType,
+          qty: 1,
+          priceLabel: 'расчёт после связи',
+          priceValue: 0
+        }],
+        totalPrelim: 0,
+        website: ''
+      };
+
+      const endpoint = (ORDER_SETTINGS.endpoint || '').trim();
+
+      if (!endpoint) {
+        setLeadLoading(true);
+        setTimeout(() => {
+          try { localStorage.setItem('planeta_last_lead', JSON.stringify(order)); } catch (e) {}
+          setLeadLoading(false);
+          showCustomLeadSuccess(order, true);
+          document.getElementById('customLeadForm').reset();
+        }, 700);
+        return;
+      }
+
+      setLeadLoading(true);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(order),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (!response.ok) throw new Error('Server error ' + response.status);
+        showCustomLeadSuccess(order, false);
+        document.getElementById('customLeadForm').reset();
+      } catch (e) {
+        clearTimeout(timer);
+        showCustomLeadError('Не удалось отправить заявку. Проверьте интернет или позвоните нам: ' + SHOP_DATA.phoneDisplay + '.');
+      } finally {
+        setLeadLoading(false);
+      }
+    }
+
     // ---------- Инициализация ----------
     renderCards(PRODUCTS);
     updateCartUI();
@@ -718,5 +964,5 @@
       if (e.key === 'Escape') { closeCart(); closeOrderModal(); }
     });
   </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d86ad44c67ce1a',t:'MTc5Nzg3MjE1Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d86ad44c67ce1a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
